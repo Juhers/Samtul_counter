@@ -883,7 +883,7 @@
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mMsg">
   <div class="box">
     <p id="mMsg"></p>
-    <input type="number" id="mInput" class="hidden" step="1" inputmode="numeric">
+    <input type="number" id="mInput" class="hidden" step="1">
     <div class="mbtn">
       <button id="mCancel" type="button" class="secondary">Batal</button>
       <button id="mOk" type="button" class="primary">OK</button>
@@ -1065,8 +1065,9 @@
       var isLeader = i === crown;
       h += '<tr' + (isLeader ? ' class="lead"' : '') + '>';
       h += '<td><div class="player-cell-inner">' +
-           (isLeader ? '<span class="crown-icon" title="Pemimpin skor">👑</span>' : '') +
-           '<span class="player-cell-name">' + esc(name) + '</span></div></td>';
+                '<span class="player-cell-name">' + esc(name) + '</span>' +
+                (isLeader ? '<span class="crown-icon" title="Pemimpin skor">👑</span>' : '') +
+                '</div></td>';
 
       state.games.forEach(function (g, gi) {
         var val = g[i];
@@ -1127,7 +1128,7 @@
                  '<label for="poin-' + i + '">Poin</label>' +
                  '<span class="auto-tag' + (autoFlag ? '' : ' hidden') + '" id="autotag-' + i + '">Auto</span>' +
                '</div>' +
-               '<input id="poin-' + i + '" type="number" step="1" inputmode="numeric" class="' + poinInputClass + '" data-in="' + i + '" value="' + poinVal + '" placeholder="0">' +
+               '<input id="poin-' + i + '" type="number" step="1" class="' + poinInputClass + '" data-in="' + i + '" value="' + poinVal + '" placeholder="0">' +
              '</div>' +
            '</div>' +
          '</div>';
@@ -1169,42 +1170,95 @@
   }
 
   /* Auto-calculation: triggers only when every player has either a valid manual Poin or Kartu terakhir */
+  /* Game "Tangan" (satu pemain 7, sisanya 0) boleh punya nilai kembar */
+  function isTangan(row) {
+    var tujuh = 0, nol = 0;
+    row.forEach(function (v) { if (v === 7) tujuh++; else if (v === 0) nol++; });
+    return tujuh === 1 && nol === row.length - 1;
+  }
+
+  /* Index pemain lain yang sudah memakai nilai v, atau -1 */
+  function pemakai(row, i, v) {
+    for (var j = 0; j < row.length; j++) {
+      if (j !== i && row[j] === v) return j;
+    }
+    return -1;
+  }
+
+  function poinManual() {
+    return state.players.map(function (_, i) {
+      return isAuto[i] || inputs[i] === undefined ? undefined : Math.round(inputs[i]);
+    });
+  }
+
+  function pesan(i, teks) {
+    var el = document.querySelector('[data-in="' + i + '"]');
+    var m = $('dup-' + i);
+    el.style.borderColor = teks ? 'var(--crimson)' : '';
+    if (!teks) { if (m) m.remove(); return; }
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'dup-' + i;
+      m.setAttribute('role', 'alert');
+      m.style.cssText = 'margin-top:8px;font-size:0.8rem;font-weight:700;color:var(--crimson)';
+      $('prow-' + i).appendChild(m);
+    }
+    m.textContent = teks;
+  }
+
   function recalc() {
+    var manual = poinManual();
+    var aktif = document.activeElement;
     var cardIdx = [];
     var ready = true;
 
     state.players.forEach(function (_, i) {
-      var hasCard = cards[i] !== undefined && !isNaN(cards[i]);
-      if (hasCard) {
-        cardIdx.push(i);
-      } else if (inputs[i] === undefined || isNaN(inputs[i])) {
-        ready = false;
-      }
+      var j = manual[i] === undefined ? -1 : pemakai(manual, i, manual[i]);
+      var tampil = j >= 0 && aktif && aktif.dataset.in === String(i) && !isTangan(manual);
+      pesan(i, tampil ? manual[i] + ' poin sudah diambil ' + state.players[j] : '');
+
+      if (cards[i] !== undefined && !isNaN(cards[i])) cardIdx.push(i);
+      else if (inputs[i] === undefined || isNaN(inputs[i])) ready = false;
     });
 
     if (!ready) {
-      cardIdx.forEach(function (i) {
-        setPoin(i, undefined, false);
-      });
+      cardIdx.forEach(function (i) { setPoin(i, undefined, false); });
       updateStatusBadge();
       return;
     }
 
+    /* Kartu paling sedikit dapat poin tertinggi yang belum diambil */
     cardIdx.sort(function (a, b) { return cards[a] - cards[b]; });
-    cardIdx.forEach(function (i, k) {
-      var pos = k;
-      while (pos > 0 && cards[cardIdx[pos - 1]] === cards[i]) pos--;
-      setPoin(i, 4 - pos, true);
+    var poin = 4;
+    cardIdx.forEach(function (i) {
+      while (manual.indexOf(poin) !== -1) poin--;
+      setPoin(i, poin, true);
+      poin--;
     });
 
     updateStatusBadge();
   }
+
+  /* Poin kembar dikosongkan saat pindah dari kolom */
+  $('rows').addEventListener('focusout', function (e) {
+    if (e.target.dataset.in === undefined) return;
+    var i = +e.target.dataset.in;
+    var manual = poinManual();
+    if (manual[i] === undefined || isTangan(manual)) return;
+    var v = manual[i];
+    var j = pemakai(manual, i, v);
+    if (j < 0) return;
+    setPoin(i, undefined, false);
+    recalc();
+    pesan(i, v + ' poin sudah diambil ' + state.players[j] + '. Pilih angka lain.');
+  });
 
   /* ---------- EVENTS ---------- */
   var rows = $('rows');
 
   rows.addEventListener('input', function (e) {
     var t = e.target;
+    if (t.validity.badInput) return; // masih mengetik "-", tunggu angkanya
     if (t.dataset.in !== undefined) {
       var pi = +t.dataset.in;
       inputs[pi] = t.value === '' ? undefined : +t.value;
@@ -1250,9 +1304,25 @@
       ok: 'Simpan',
       cb: function (v) {
         if (String(v).trim() === '' || isNaN(+v)) return;
-        state.games[g][p] = Math.round(+v);
-        persist();
-        render();
+        var row = state.games[g], baru = Math.round(+v), lama = row[p];
+        if (baru === lama) return;
+        var j = pemakai(row, p, baru);
+        if (j < 0 || (baru === 0 && isTangan(row))) {
+          row[p] = baru;
+          persist();
+          render();
+          return;
+        }
+        dialog({
+          msg: baru + ' poin sudah dipakai ' + state.players[j] + '. Tukar? ' + state.players[j] + ' akan mendapat ' + lama + ' poin.',
+          ok: 'Tukar',
+          cb: function () {
+            row[p] = baru;
+            row[j] = lama;
+            persist();
+            render();
+          }
+        });
       }
     });
   });
@@ -1265,6 +1335,15 @@
         return;
       }
       row.push(Math.round(inputs[i]));
+    }
+    if (!isTangan(row)) {
+      for (var a = 0; a < row.length; a++) {
+        var b = pemakai(row, a, row[a]);
+        if (b >= 0) {
+          dialog({ msg: state.players[a] + ' dan ' + state.players[b] + ' sama-sama ' + row[a] + ' poin. Ubah salah satu.', cancel: false });
+          return;
+        }
+      }
     }
     state.games.push(row);
     inputs = [];
