@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b261e">
+<title>Samtul Counter — Penghitung Poin Kartu</title>
+<meta name="description" content="Samtul Counter: Aplikasi penghitung skor permainan kartu 5 sampai 7 pemain dengan perhitungan poin otomatis dan tampilan meja hijau klasik.">
+
+<!-- Google Fonts: Fraunces (Editorial Display) & Plus Jakarta Sans (Clean Tabular UI) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    /* Emerald Casino Felt Palette */
+    --felt-dark: #081e17;
+    --felt-base: #0d2b22;
+    --felt-light: #154234;
+    --felt-border: rgba(201, 162, 39, 0.28);
+
+    /* Warm Ivory & Ink */
+    --ivory: #faf7f0;
+    --ivory-sub: #f1ece0;
+    --ivory-header: #eae3d2;
+    --ink: #17221d;
+    --ink-muted: #5c6861;
+    --line: #dcd4c0;
+    --line-subtle: #ebe4d5;
+
+    /* Accents */
+    --gold: #c9a227;
+    --gold-bright: #e5be46;
+    --gold-tint: #fdf8e6;
+    --gold-border: #e0c56e;
+    --crimson: #b92b27;
+    --crimson-hover: #9e211d;
+    --crimson-tint: #fdf2f2;
+    --emerald-ok: #1b6b4d;
+    --emerald-tint: #e8f5ef;
+
+    /* Typography */
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+    /* Shadows & Radii */
+    --radius-xl: 18px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
+    --shadow-sheet: 0 18px 40px -10px rgba(3, 14, 10, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-card: 0 2px 8px rgba(23, 34, 29, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 16px);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--ivory);
+    background-color: var(--felt-base);
+    background-image:
+      radial-gradient(ellipse 90% 45% at 50% 0%, rgba(28, 86, 68, 0.75) 0%, transparent 75%),
+      radial-gradient(circle at 50% 100%, var(--felt-dark) 0%, var(--felt-base) 80%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px);
+    background-attachment: fixed;
+    min-height: 100vh;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 14px calc(48px + env(safe-area-inset-bottom, 0px));
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+
+  /* ---------- HEADER ---------- */
+  .app-header {
+    text-align: center;
+    margin-bottom: 22px;
+    padding: 4px 8px;
+  }
+
+  .suits-ornament {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    letter-spacing: 0.25em;
+    color: var(--gold-bright);
+    margin-bottom: 6px;
+    opacity: 0.92;
+  }
+
+  .suits-ornament .suit-red {
+    color: #ef6b66;
+  }
+
+  .suits-ornament::before,
+  .suits-ornament::after {
+    content: "";
+    display: inline-block;
+    width: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold));
+  }
+
+  .suits-ornament::after {
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.85rem, 5.5vw, 2.65rem);
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+    color: var(--ivory);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .sub {
+    color: #b7d1c6;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  /* ---------- SHEET CONTAINERS ---------- */
+  .sheet {
+    background: var(--ivory);
+    color: var(--ink);
+    border-radius: var(--radius-xl);
+    padding: 20px;
+    box-shadow: var(--shadow-sheet);
+    margin-bottom: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* ---------- FORM CONTROLS & BUTTONS ---------- */
+  label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  input, button {
+    font-family: inherit;
+  }
+
+  input[type="text"],
+  input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    color: var(--ink);
+    font-size: 16px; /* Prevents iOS zoom */
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+
+  input::placeholder {
+    color: #9ba59f;
+    font-weight: 400;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3.5px rgba(201, 162, 39, 0.22);
+  }
+
+  button {
+    cursor: pointer;
+    border: 0;
+    border-radius: var(--radius-md);
+    min-height: 46px;
+    padding: 11px 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.12s ease, background-color 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+
+  button.primary {
+    background: linear-gradient(180deg, #c8332e 0%, var(--crimson) 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(185, 43, 39, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  button.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #b92b27 0%, var(--crimson-hover) 100%);
+    box-shadow: 0 6px 16px rgba(185, 43, 39, 0.38);
+  }
+
+  button.secondary {
+    background: var(--ivory-sub);
+    color: var(--ink);
+    border: 1.5px solid var(--line);
+  }
+
+  button.secondary:hover:not(:disabled) {
+    background: var(--ivory-header);
+  }
+
+  button.felt-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ivory);
+    border: 1px solid rgba(250, 247, 240, 0.28);
+    backdrop-filter: blur(4px);
+    font-size: 0.88rem;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  button.felt-ghost:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(250, 247, 240, 0.5);
+  }
+
+  button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  /* ---------- SETUP VIEW ---------- */
+  .setup-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-subtle);
+    margin-bottom: 18px;
+  }
+
+  .segmented-control {
+    display: inline-flex;
+    background: var(--ivory-header);
+    padding: 4px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    gap: 4px;
+  }
+
+  .seg-btn {
+    min-height: 40px;
+    min-width: 68px;
+    padding: 8px 16px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-weight: 700;
+    font-size: 0.92rem;
+    box-shadow: none;
+  }
+
+  .seg-btn:hover {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.45);
+  }
+
+  .seg-btn.active {
+    background: #ffffff;
+    color: var(--ink);
+    box-shadow: 0 2px 6px rgba(23, 34, 29, 0.12);
+    border: 1px solid rgba(201, 162, 39, 0.4);
+  }
+
+  .names-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .name-field {
+    background: #ffffff;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
+  .setup-cta {
+    width: 100%;
+    min-height: 50px;
+    font-size: 1.02rem;
+  }
+
+  /* ---------- SCOREBOARD TABLE ---------- */
+  .table-hint-badge {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--ivory-sub);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+
+  .scroll-wrap {
+    overflow-x: auto;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: #ffffff;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line-subtle);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  thead th {
+    background: var(--ivory-header);
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  /* Sticky Left Player Column */
+  th:first-child,
+  td:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    font-weight: 700;
+    min-width: 104px;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 3px 0 6px -2px rgba(23, 34, 29, 0.1), 1px 0 0 var(--line);
+  }
+
+  thead th:first-child {
+    background: var(--ivory-header);
+    color: var(--ink);
+  }
+
+  tbody td:first-child {
+    background: #ffffff;
+    color: var(--ink);
+  }
+
+  .player-cell-inner {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .player-cell-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .crown-icon {
+    flex-shrink: 0;
+    font-size: 0.95rem;
+    line-height: 1;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
+  }
+
+  /* Leader Row Highlight */
+  tbody tr.lead td {
+    background-color: var(--gold-tint);
+  }
+
+  tbody tr.lead td:first-child {
+    background-color: #fbf1cf;
+  }
+
+  tbody tr.lead td.total {
+    background: linear-gradient(180deg, #f3d778 0%, #e5be46 100%);
+    color: #241900;
+    box-shadow: inset 1px 0 0 rgba(168, 128, 16, 0.35);
+  }
+
+  /* Game Score Cells */
+  th.gh, td.gcell {
+    width: 1%;
+    min-width: 52px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  td.gcell {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink);
+    transition: background-color 0.15s ease;
+  }
+
+  td.gcell:hover {
+    background-color: #f4f1e8;
+  }
+
+  td.gcell.neg,
+  td.total.neg {
+    color: var(--crimson);
+    font-weight: 700;
+  }
+
+  /* Total Column */
+  th.th-total {
+    background: #e2dac6;
+    color: var(--ink);
+    border-left: 1.5px solid var(--line);
+  }
+
+  td.total {
+    font-weight: 800;
+    font-size: 1.08rem;
+    background: var(--ivory-sub);
+    border-left: 1.5px solid var(--line);
+    color: var(--ink);
+  }
+
+  .sh {
+    display: none;
+  }
+
+  /* ---------- INPUT PANEL ---------- */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    background: var(--ivory-sub);
+    color: var(--ink-muted);
+    border: 1px solid var(--line);
+    transition: all 0.2s ease;
+  }
+
+  .status-pill.ready {
+    background: var(--emerald-tint);
+    color: var(--emerald-ok);
+    border-color: #b4decb;
+  }
+
+  .status-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .status-pill.ready .dot {
+    background: var(--emerald-ok);
+  }
+
+  #rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .prow {
+    background: #ffffff;
+    border: 1.5px solid var(--line-subtle);
+    border-radius: var(--radius-lg);
+    padding: 13px 14px;
+    box-shadow: var(--shadow-card);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .prow.has-auto {
+    border-color: var(--gold-border);
+    background: linear-gradient(180deg, #ffffff 60%, #fefcf4 100%);
+  }
+
+  .prow.has-manual {
+    border-color: #c5d1ca;
+  }
+
+  .ptop {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .pname {
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn-tangan {
+    min-height: 34px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    background: var(--gold-tint);
+    color: #6c5104;
+    border: 1px solid var(--gold-border);
+    flex-shrink: 0;
+  }
+
+  .btn-tangan:hover {
+    background: #faefc7;
+    border-color: var(--gold);
+  }
+
+  .pf {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .poin-label-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .poin-label-wrap label {
+    margin-bottom: 0;
+  }
+
+  .auto-tag {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--gold-tint);
+    color: #7c5d05;
+    border: 1px solid var(--gold-border);
+  }
+
+  input.is-auto {
+    background-color: var(--gold-tint);
+    border-color: var(--gold-border);
+    color: #4f3a00;
+    font-weight: 800;
+  }
+
+  input.is-neg-val {
+    color: var(--crimson);
+  }
+
+  /* Sticky Action Bar */
+  .actions {
+    position: sticky;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+    display: flex;
+    gap: 10px;
+    background: rgba(250, 247, 240, 0.94);
+    backdrop-filter: blur(8px);
+    padding: 12px;
+    margin: 16px -6px -6px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(13, 43, 34, 0.16);
+  }
+
+  .actions .primary {
+    flex: 2;
+  }
+
+  .actions .secondary {
+    flex: 1;
+  }
+
+  /* ---------- FOOTER CONTROLS & RULES ---------- */
+  .foot-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .foot-actions button {
+    flex: 1 1 160px;
+  }
+
+  .rules-card {
+    background: rgba(8, 30, 23, 0.55);
+    border: 1px solid var(--felt-border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    color: #cbe0d7;
+    backdrop-filter: blur(6px);
+  }
+
+  .rules-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold-bright);
+    margin: 0 0 8px;
+  }
+
+  .rules-text {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: #c2dad0;
+  }
+
+  /* ---------- MODAL ---------- */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 18, 14, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 100;
+    animation: fadeIn 0.16s ease-out;
+  }
+
+  .modal .box {
+    background: var(--ivory);
+    color: var(--ink);
+    border-radius: var(--radius-xl);
+    padding: 22px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.7);
+    animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal p {
+    margin: 0 0 14px;
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .modal input {
+    margin-bottom: 4px;
+    font-size: 1.15rem;
+    text-align: center;
+  }
+
+  .mbtn {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .mbtn button {
+    flex: 1;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.95) translateY(6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* ---------- RESPONSIVE MOBILE ---------- */
+  @media (max-width: 640px) {
+    body {
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 10px calc(44px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .app-header {
+      margin-bottom: 16px;
+    }
+
+    .sheet {
+      padding: 15px 13px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 14px;
+    }
+
+    .names-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .lf {
+      display: none;
+    }
+
+    .sh {
+      display: inline;
+    }
+
+    th, td {
+      padding: 9px 7px;
+      font-size: 0.9rem;
+    }
+
+    th.gh, td.gcell {
+      min-width: 40px;
+      padding-left: 5px;
+      padding-right: 5px;
+    }
+
+    th:first-child, td:first-child {
+      min-width: 82px;
+      max-width: 105px;
+    }
+
+    #rows {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      margin: 14px -2px -2px;
+      padding: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="suits-ornament" aria-hidden="true">
+      <span>♠</span>
+      <span class="suit-red">♥</span>
+      <span class="suit-red">♦</span>
+      <span>♣</span>
+    </div>
+    <h1>Samtul Counter</h1>
+  </header>
+
+  <!-- SETUP VIEW -->
+  <section id="setup" class="sheet" aria-label="Pengaturan Pemain">
+    <div class="setup-intro">
+      <div>
+        <h2>Pengaturan Pemain</h2>
+        <span style="font-size: 0.85rem; color: var(--ink-muted);">Pilih jumlah pemain lalu masukkan nama masing-masing.</span>
+      </div>
+      <div>
+        <label style="margin-bottom: 5px;">Jumlah Pemain</label>
+        <div class="segmented-control" id="countGroup" role="radiogroup" aria-label="Jumlah pemain">
+          <button type="button" class="seg-btn active" data-count="5" aria-checked="true">5</button>
+          <button type="button" class="seg-btn" data-count="6" aria-checked="false">6</button>
+          <button type="button" class="seg-btn" data-count="7" aria-checked="false">7</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="names-grid" id="names"></div>
+
+    <button id="start" type="button" class="primary setup-cta">
+      <span>Mulai Game</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </section>
+
+  <!-- GAME VIEW -->
+  <section id="game" class="hidden" aria-label="Papan Skor dan Input">
+    <!-- SCOREBOARD SHEET -->
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2>Papan Skor</h2>
+        <span id="tblHint" class="table-hint-badge">Ketuk angka untuk koreksi</span>
+      </div>
+      <div class="scroll-wrap">
+        <table id="tbl"></table>
+      </div>
+    </div>
+
+    <!-- SCORE INPUT PANEL -->
+    <div class="sheet" id="inputPanel">
+      <div class="sheet-head">
+        <h2 id="inTitle">Poin Input Game 1</h2>
+        <div id="statusBadge" class="status-pill">
+          <span class="dot"></span>
+          <span id="statusText">Menunggu 5 pemain...</span>
+        </div>
+      </div>
+
+      <div id="rows"></div>
+
+      <div class="actions">
+        <button id="save" type="button" class="primary">Simpan Poin Game</button>
+        <button id="clear" type="button" class="secondary">Kosongkan</button>
+      </div>
+    </div>
+
+    <!-- FOOTER CONTROLS -->
+    <div class="foot-actions">
+      <button id="undo" type="button" class="felt-ghost">Batalkan game terakhir</button>
+      <button id="resetPoin" type="button" class="felt-ghost">Reset poin</button>
+      <button id="reset" type="button" class="felt-ghost">Game baru</button>
+    </div>
+  </section>
+</div>
+
+<!-- IN-PAGE ACCESSIBLE MODAL -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mMsg">
+  <div class="box">
+    <p id="mMsg"></p>
+    <input type="number" id="mInput" class="hidden" step="1" inputmode="numeric">
+    <div class="mbtn">
+      <button id="mCancel" type="button" class="secondary">Batal</button>
+      <button id="mOk" type="button" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'penghitung-poin-kartu-v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = load() || { players: [], games: [] };
+  var selectedCount = state.players.length >= 5 && state.players.length <= 7 ? state.players.length : 5;
+  var inputs = []; // Current round point values per player
+  var cards = [];  // Current round remaining card values per player
+  var isAuto = []; // Tracks whether inputs[i] was auto-calculated
+
+  function load() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEY));
+      if (raw && Array.isArray(raw.players) && Array.isArray(raw.games)) return raw;
+    } catch (e) {}
+    return null;
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function totals() {
+    return state.players.map(function (_, i) {
+      return state.games.reduce(function (s, g) { return s + (Number(g[i]) || 0); }, 0);
+    });
+  }
+
+  /* Pemegang mahkota: dihitung ulang game demi game.
+     Mahkota hanya berpindah jika ada pemain yang total poinnya LEBIH BESAR
+     dari pemegang mahkota saat ini. Jika sama, mahkota tetap di pemegang lama,
+     sehingga tidak pernah ada dua pemain bermahkota. */
+  function crownHolder() {
+    var n = state.players.length;
+    var cum = [];
+    var i;
+    for (i = 0; i < n; i++) cum.push(0);
+    var holder = -1;
+
+    state.games.forEach(function (g) {
+      for (i = 0; i < n; i++) cum[i] += Number(g[i]) || 0;
+
+      var best = 0;
+      for (i = 1; i < n; i++) {
+        if (cum[i] > cum[best]) best = i;
+      }
+
+      if (holder < 0) {
+        if (cum[best] > 0) holder = best;
+      } else if (cum[best] > cum[holder]) {
+        holder = best;
+      }
+    });
+
+    return holder;
+  }
+
+  /* ---------- IN-PAGE MODAL ---------- */
+  var mCb = null;
+  function dialog(o) {
+    $('mMsg').textContent = o.msg;
+    var inp = $('mInput');
+    inp.classList.toggle('hidden', !o.input);
+    if (o.input) inp.value = o.def !== undefined ? o.def : '';
+    $('mCancel').classList.toggle('hidden', o.cancel === false);
+    $('mOk').textContent = o.ok || 'OK';
+    mCb = o.cb || null;
+    $('modal').classList.remove('hidden');
+    if (o.input) {
+      inp.focus();
+      inp.select();
+    } else {
+      $('mOk').focus();
+    }
+  }
+
+  function closeM(ok) {
+    if ($('modal').classList.contains('hidden')) return;
+    $('modal').classList.add('hidden');
+    var cb = mCb;
+    mCb = null;
+    if (ok && cb) cb($('mInput').value);
+  }
+
+  $('mOk').addEventListener('click', function () { closeM(true); });
+  $('mCancel').addEventListener('click', function () { closeM(false); });
+  $('modal').addEventListener('click', function (e) {
+    if (e.target === $('modal')) closeM(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('modal').classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeM(false);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      closeM(true);
+    }
+  });
+
+  /* ---------- SETUP VIEW ---------- */
+  function setPlayerCount(n) {
+    selectedCount = n;
+    var btns = $('countGroup').querySelectorAll('.seg-btn');
+    btns.forEach(function (b) {
+      var active = +b.dataset.count === n;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
+    drawNames();
+  }
+
+  function drawNames() {
+    var box = $('names');
+    var old = [].map.call(box.querySelectorAll('input'), function (i) { return i.value; });
+    box.innerHTML = '';
+    for (var i = 0; i < selectedCount; i++) {
+      var d = document.createElement('div');
+      d.className = 'name-field';
+      var existingVal = old[i] !== undefined ? old[i] : (state.players[i] || '');
+      d.innerHTML =
+        '<label for="n' + i + '">Pemain ' + (i + 1) + '</label>' +
+        '<input type="text" id="n' + i + '" maxlength="20" value="' + esc(existingVal) + '" placeholder="Nama pemain ' + (i + 1) + '">';
+      box.appendChild(d);
+    }
+  }
+
+  $('countGroup').addEventListener('click', function (e) {
+    var btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    setPlayerCount(+btn.dataset.count);
+  });
+
+  $('start').addEventListener('click', function () {
+    var names = [];
+    for (var i = 0; i < selectedCount; i++) {
+      var val = $('n' + i).value.trim();
+      names.push(val || 'Pemain ' + (i + 1));
+    }
+    state = { players: names, games: [] };
+    persist();
+    inputs = [];
+    cards = [];
+    isAuto = [];
+    show();
+  });
+
+  /* ---------- RENDERING ---------- */
+  function renderTable(toEnd) {
+    var sc = document.querySelector('.scroll-wrap');
+    var prev = sc ? sc.scrollLeft : 0;
+    var tot = totals();
+    var crown = crownHolder();
+
+    $('tblHint').classList.toggle('hidden', state.games.length === 0);
+
+    var h = '<thead><tr><th>Nama</th>';
+    state.games.forEach(function (_, g) {
+      h += '<th class="gh"><span class="lf">Game </span><span class="sh">G</span>' + (g + 1) + '</th>';
+    });
+    h += '<th class="th-total"><span class="lf">Total Poin Game</span><span class="sh">Total</span></th></tr></thead><tbody>';
+
+    state.players.forEach(function (name, i) {
+      var isLeader = i === crown;
+      h += '<tr' + (isLeader ? ' class="lead"' : '') + '>';
+      h += '<td><div class="player-cell-inner">' +
+           (isLeader ? '<span class="crown-icon" title="Pemimpin skor">👑</span>' : '') +
+           '<span class="player-cell-name">' + esc(name) + '</span></div></td>';
+
+      state.games.forEach(function (g, gi) {
+        var val = g[i];
+        h += '<td class="gcell' + (val < 0 ? ' neg' : '') + '" data-g="' + gi + '" data-p="' + i + '" title="Ketuk untuk ubah poin">' + val + '</td>';
+      });
+
+      h += '<td class="total' + (tot[i] < 0 ? ' neg' : '') + '">' + tot[i] + '</td></tr>';
+    });
+
+    $('tbl').innerHTML = h + '</tbody>';
+    if (sc) sc.scrollLeft = toEnd ? sc.scrollWidth : prev;
+  }
+
+  function updateStatusBadge() {
+    var missing = 0;
+    var hasAnyCard = false;
+    state.players.forEach(function (_, i) {
+      var hasCard = cards[i] !== undefined && !isNaN(cards[i]);
+      var hasPoin = inputs[i] !== undefined && !isNaN(inputs[i]);
+      if (hasCard) hasAnyCard = true;
+      if (!hasCard && !hasPoin) missing++;
+    });
+
+    var badge = $('statusBadge');
+    var txt = $('statusText');
+    if (missing === 0) {
+      badge.classList.add('ready');
+      txt.textContent = hasAnyCard ? 'Poin otomatis terhitung ✓' : 'Semua pemain terisi ✓';
+    } else {
+      badge.classList.remove('ready');
+      txt.textContent = 'Menunggu ' + missing + ' pemain...';
+    }
+  }
+
+  function renderInputs() {
+    $('undo').disabled = !state.games.length;
+    $('inTitle').textContent = 'Poin Input Game ' + (state.games.length + 1);
+    var h = '';
+    state.players.forEach(function (name, i) {
+      var cardVal = cards[i] === undefined ? '' : cards[i];
+      var poinVal = inputs[i] === undefined ? '' : inputs[i];
+      var autoFlag = !!isAuto[i] && poinVal !== '';
+      var rowClass = 'prow' + (autoFlag ? ' has-auto' : (poinVal !== '' ? ' has-manual' : ''));
+      var poinInputClass = (autoFlag ? 'is-auto' : '') + (poinVal !== '' && Number(poinVal) < 0 ? ' is-neg-val' : '');
+
+      h += '<div class="' + rowClass + '" id="prow-' + i + '">' +
+           '<div class="ptop">' +
+             '<span class="pname">' + esc(name) + '</span>' +
+             '<button type="button" class="btn-tangan" data-hand="' + i + '" title="Game tangan: 7 poin untuk pemain ini, 0 untuk lainnya">Tangan</button>' +
+           '</div>' +
+           '<div class="pf">' +
+             '<div>' +
+               '<label for="card-' + i + '">Total Kartu</label>' +
+               '<input id="card-' + i + '" type="number" min="0" step="1" inputmode="numeric" data-card="' + i + '" value="' + cardVal + '" placeholder="mis. 56">' +
+             '</div>' +
+             '<div>' +
+               '<div class="poin-label-wrap">' +
+                 '<label for="poin-' + i + '">Poin</label>' +
+                 '<span class="auto-tag' + (autoFlag ? '' : ' hidden') + '" id="autotag-' + i + '">Auto</span>' +
+               '</div>' +
+               '<input id="poin-' + i + '" type="number" step="1" inputmode="numeric" class="' + poinInputClass + '" data-in="' + i + '" value="' + poinVal + '" placeholder="0">' +
+             '</div>' +
+           '</div>' +
+         '</div>';
+    });
+    $('rows').innerHTML = h;
+    updateStatusBadge();
+  }
+
+  function render(toEnd) {
+    renderTable(toEnd);
+    renderInputs();
+  }
+
+  function syncPlayerRowUI(i) {
+    var el = document.querySelector('[data-in="' + i + '"]');
+    var rowEl = $('prow-' + i);
+    var tagEl = $('autotag-' + i);
+    var v = inputs[i];
+    var autoFlag = !!isAuto[i] && v !== undefined && !isNaN(v);
+
+    if (el) {
+      el.value = (v === undefined || isNaN(v)) ? '' : v;
+      el.classList.toggle('is-auto', autoFlag);
+      el.classList.toggle('is-neg-val', v !== undefined && !isNaN(v) && Number(v) < 0);
+    }
+    if (tagEl) {
+      tagEl.classList.toggle('hidden', !autoFlag);
+    }
+    if (rowEl) {
+      rowEl.classList.toggle('has-auto', autoFlag);
+      rowEl.classList.toggle('has-manual', !autoFlag && v !== undefined && !isNaN(v));
+    }
+  }
+
+  function setPoin(i, v, auto) {
+    inputs[i] = v;
+    isAuto[i] = !!auto && v !== undefined;
+    syncPlayerRowUI(i);
+  }
+
+  /* Auto-calculation: triggers only when every player has either a valid manual Poin or Kartu terakhir */
+  function recalc() {
+    var cardIdx = [];
+    var ready = true;
+
+    state.players.forEach(function (_, i) {
+      var hasCard = cards[i] !== undefined && !isNaN(cards[i]);
+      if (hasCard) {
+        cardIdx.push(i);
+      } else if (inputs[i] === undefined || isNaN(inputs[i])) {
+        ready = false;
+      }
+    });
+
+    if (!ready) {
+      cardIdx.forEach(function (i) {
+        setPoin(i, undefined, false);
+      });
+      updateStatusBadge();
+      return;
+    }
+
+    cardIdx.sort(function (a, b) { return cards[a] - cards[b]; });
+    cardIdx.forEach(function (i, k) {
+      var pos = k;
+      while (pos > 0 && cards[cardIdx[pos - 1]] === cards[i]) pos--;
+      setPoin(i, 4 - pos, true);
+    });
+
+    updateStatusBadge();
+  }
+
+  /* ---------- EVENTS ---------- */
+  var rows = $('rows');
+
+  rows.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset.in !== undefined) {
+      var pi = +t.dataset.in;
+      inputs[pi] = t.value === '' ? undefined : +t.value;
+      isAuto[pi] = false;
+      if (cards[pi] !== undefined) {
+        cards[pi] = undefined;
+        var ce = document.querySelector('[data-card="' + pi + '"]');
+        if (ce) ce.value = '';
+      }
+      syncPlayerRowUI(pi);
+      recalc();
+    }
+
+    if (t.dataset.card !== undefined) {
+      var ci = +t.dataset.card;
+      cards[ci] = t.value === '' ? undefined : +t.value;
+      setPoin(ci, undefined, false);
+      recalc();
+    }
+  });
+
+  rows.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-hand]');
+    if (!t) return;
+    var w = +t.dataset.hand;
+    state.players.forEach(function (_, i) {
+      inputs[i] = i === w ? 7 : 0;
+      isAuto[i] = false;
+    });
+    cards = [];
+    renderInputs();
+  });
+
+  $('tbl').addEventListener('click', function (e) {
+    var c = e.target.closest('.gcell');
+    if (!c) return;
+    var g = +c.dataset.g;
+    var p = +c.dataset.p;
+    dialog({
+      msg: 'Poin ' + state.players[p] + ' di Game ' + (g + 1) + ':',
+      input: true,
+      def: state.games[g][p],
+      ok: 'Simpan',
+      cb: function (v) {
+        if (String(v).trim() === '' || isNaN(+v)) return;
+        state.games[g][p] = Math.round(+v);
+        persist();
+        render();
+      }
+    });
+  });
+
+  $('save').addEventListener('click', function () {
+    var row = [];
+    for (var i = 0; i < state.players.length; i++) {
+      if (inputs[i] === undefined || isNaN(inputs[i])) {
+        dialog({ msg: 'Poin ' + state.players[i] + ' belum diisi.', cancel: false });
+        return;
+      }
+      row.push(Math.round(inputs[i]));
+    }
+    state.games.push(row);
+    inputs = [];
+    cards = [];
+    isAuto = [];
+    persist();
+    render(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('clear').addEventListener('click', function () {
+    inputs = [];
+    cards = [];
+    isAuto = [];
+    renderInputs();
+  });
+
+  $('undo').addEventListener('click', function () {
+    if (!state.games.length) return;
+    dialog({
+      msg: 'Hapus data Game ' + state.games.length + '?',
+      ok: 'Hapus',
+      cb: function () {
+        state.games.pop();
+        persist();
+        render(true);
+      }
+    });
+  });
+
+  $('resetPoin').addEventListener('click', function () {
+    dialog({
+      msg: 'Reset semua poin ke 0? Nama pemain tetap dipakai.',
+      ok: 'Reset poin',
+      cb: function () {
+        state.games = [];
+        inputs = [];
+        cards = [];
+        isAuto = [];
+        persist();
+        render(true);
+      }
+    });
+  });
+
+  $('reset').addEventListener('click', function () {
+    dialog({
+      msg: 'Mulai game baru? Semua poin saat ini akan dihapus.',
+      ok: 'Game baru',
+      cb: function () {
+        state = { players: [], games: [] };
+        inputs = [];
+        cards = [];
+        isAuto = [];
+        persist();
+        show();
+      }
+    });
+  });
+
+  function show() {
+    var playing = state.players.length > 0;
+    $('setup').classList.toggle('hidden', playing);
+    $('game').classList.toggle('hidden', !playing);
+    if (playing) {
+      render(true);
+    } else {
+      setPlayerCount(selectedCount);
+    }
+  }
+
+  setPlayerCount(selectedCount);
+  show();
+})();
+</script>
+</body>
+</html>
