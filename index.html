@@ -799,6 +799,68 @@
       padding: 10px;
     }
   }
+  /* ---------- INPUT PANEL VERSI TIPIS ---------- */
+  #inputPanel { padding: 12px 10px; }
+  #inputPanel .sheet-head { margin-bottom: 10px; gap: 6px; }
+  #rows { gap: 6px; }
+
+  .prow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 6px;
+    padding: 5px 8px;
+    border-radius: var(--radius-md);
+  }
+  .ptop { display: contents; }
+  .pname { font-size: 0.92rem; }
+  .pf { order: 1; grid-template-columns: 62px 62px; gap: 6px; }
+  .btn-tangan { order: 2; padding: 4px 8px; }
+  .prow > [role="alert"] { order: 3; grid-column: 1 / -1; }
+
+  .prow input[type="number"] {
+    min-height: 36px;
+    padding: 4px 6px;
+    text-align: center;
+  }
+
+  /* Label disembunyikan dari tampilan, tetap terbaca pembaca layar */
+  .pf label, .poin-label-wrap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #inputPanel .actions { padding: 8px; margin-top: 10px; }
+  #inputPanel .actions button { min-height: 40px; padding: 8px 12px; }
+
+  /* ---------- JUDUL KOLOM ---------- */
+  .col-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 62px 62px 70px;
+    column-gap: 6px;
+    align-items: end;
+    padding: 0 9.5px;
+    margin-bottom: 6px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .col-head span:first-child { text-align: left; }
+
+  #rows { grid-template-columns: 1fr; }
+  .btn-tangan { width: 70px; }
+
+  .prow input:disabled,
+  .prow input[readonly]:not(.is-auto) {
+    background: var(--ivory-header);
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
 </style>
 </head>
 <body>
@@ -856,13 +918,18 @@
     <div class="sheet" id="inputPanel">
       <div class="sheet-head">
         <h2 id="inTitle">Poin Game 1</h2>
-        <span id="tblHint" class="table-hint-badge">Total Kartu / Poin</span>
         <div id="statusBadge" class="status-pill">
           <span class="dot"></span>
           <span id="statusText">Menunggu 5 pemain...</span>
         </div>
       </div>
 
+      <div class="col-head" aria-hidden="true">
+        <span>Nama</span>
+        <span>Total Kartu</span>
+        <span>Poin</span>
+        <span></span>
+      </div>
       <div id="rows"></div>
 
       <div class="actions">
@@ -952,6 +1019,27 @@
       } else if (cum[best] > cum[holder]) {
         holder = best;
       }
+    });
+
+    return holder;
+  }
+
+  function skullHolder() {
+    var n = state.players.length;
+    var cum = [];
+    var i;
+    for (i = 0; i < n; i++) cum.push(0);
+    var holder = -1;
+
+    state.games.forEach(function (g) {
+      for (i = 0; i < n; i++) cum[i] += Number(g[i]) || 0;
+
+      var low = 0;
+      for (i = 1; i < n; i++) {
+        if (cum[i] < cum[low]) low = i;
+      }
+
+      if (holder < 0 || cum[low] < cum[holder]) holder = low;
     });
 
     return holder;
@@ -1053,6 +1141,7 @@
     var prev = sc ? sc.scrollLeft : 0;
     var tot = totals();
     var crown = crownHolder();
+    var skull = skullHolder();
 
     $('tblHint').classList.toggle('hidden', state.games.length === 0);
 
@@ -1068,6 +1157,7 @@
       h += '<td><div class="player-cell-inner">' +
                 '<span class="player-cell-name">' + esc(name) + '</span>' +
                 (isLeader ? '<span class="crown-icon" title="Pemimpin skor">👑</span>' : '') +
+                (i === skull ? '<span class="crown-icon" title="Poin terendah">💀</span>' : '') +
                 '</div></td>';
 
       state.games.forEach(function (g, gi) {
@@ -1083,6 +1173,14 @@
   }
 
   function updateStatusBadge() {
+    state.players.forEach(function (_, i) {
+      var kartu = $('card-' + i);
+      var poin = $('poin-' + i);
+      if (!kartu || !poin) return;
+      kartu.disabled = inputs[i] !== undefined && !isAuto[i]; // Poin diisi manual
+      poin.readOnly = cards[i] !== undefined;                 // Total Kartu diisi
+    });
+
     var missing = 0;
     var hasAnyCard = false;
     state.players.forEach(function (_, i) {
@@ -1117,7 +1215,7 @@
       h += '<div class="' + rowClass + '" id="prow-' + i + '">' +
            '<div class="ptop">' +
              '<span class="pname">' + esc(name) + '</span>' +
-             '<button type="button" class="btn-tangan" data-hand="' + i + '" title="Game tangan: 7 poin untuk pemain ini, 0 untuk lainnya">Tangan</button>' +
+             '<button type="button" class="btn-tangan" data-hand="' + i + '" title="Game tangan: 7 poin untuk pemain ini, 0 untuk lainnya">Game Tangan</button>' +
            '</div>' +
            '<div class="pf">' +
              '<div>' +
