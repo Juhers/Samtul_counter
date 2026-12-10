@@ -1105,7 +1105,7 @@
 
   function renderInputs() {
     $('undo').disabled = !state.games.length;
-    $('inTitle').textContent = 'Poin Input Game ' + (state.games.length + 1);
+    $('inTitle').textContent = 'Poin Game ' + (state.games.length + 1);
     var h = '';
     state.players.forEach(function (name, i) {
       var cardVal = cards[i] === undefined ? '' : cards[i];
