@@ -1228,12 +1228,12 @@
     }
 
     /* Kartu paling sedikit dapat poin tertinggi yang belum diambil */
-    cardIdx.sort(function (a, b) { return cards[a] - cards[b]; });
-    var poin = 4;
+    cardIdx.sort(function (a, b) { return (cards[b] - cards[a]) || (b - a); });
+    var poin = 2;
     cardIdx.forEach(function (i) {
-      while (manual.indexOf(poin) !== -1) poin--;
+      while (manual.indexOf(poin) !== -1) poin++;
       setPoin(i, poin, true);
-      poin--;
+      poin++;
     });
 
     updateStatusBadge();
