@@ -7,6 +7,10 @@
 <title>Samtul Counter — Penghitung Poin Kartu</title>
 <meta name="description" content="Samtul Counter: Aplikasi penghitung skor permainan kartu 5 sampai 7 pemain dengan perhitungan poin otomatis dan tampilan meja hijau klasik.">
 
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Samtul">
+
 <!-- Google Fonts: Fraunces (Editorial Display) & Plus Jakarta Sans (Clean Tabular UI) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1516,6 +1520,45 @@
 
   setPlayerCount(selectedCount);
   show();
+})();
+</script>
+
+<script>
+(function () {
+  var img = new Image();
+  img.onload = function () {
+    function ukur(size) {
+      var c = document.createElement('canvas');
+      c.width = c.height = size;
+      var x = c.getContext('2d');
+      x.fillStyle = '#0b261e'; // latar untuk bagian transparan
+      x.fillRect(0, 0, size, size);
+      var s = Math.min(size / img.width, size / img.height);
+      var w = img.width * s, h = img.height * s;
+      x.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      return c.toDataURL('image/png');
+    }
+
+    document.querySelector('link[rel="apple-touch-icon"]').href = ukur(180);
+    document.querySelector('link[rel="icon"]').href = ukur(192);
+
+    var manifest = {
+      name: 'Samtul Counter',
+      short_name: 'Samtul',
+      start_url: location.href.split('#')[0],
+      display: 'standalone',
+      background_color: '#0b261e',
+      theme_color: '#0b261e',
+      icons: [192, 512].map(function (n) {
+        return { src: ukur(n), sizes: n + 'x' + n, type: 'image/png' };
+      })
+    };
+    var l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(l);
+  };
+  img.src = 'icon.png';
 })();
 </script>
 </body>
