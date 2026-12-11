@@ -226,7 +226,15 @@
     '#sc-status{font-size:.82rem;color:#e5be46;min-height:1.2em}' +
     '#sc-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}' +
     '#sc-bar select{flex:1 1 120px;min-height:44px;border-radius:10px;border:1.5px solid #dcd4c0;padding:0 10px;font:600 16px inherit;background:#fff;color:#17221d}' +
-    '#sc-bar button{flex:1 1 110px}';
+    '#sc-bar button{flex:1 1 110px}' +
+    '#sc-load{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);pointer-events:none}' +
+    '#sc-ov.loading #sc-load{display:flex}' +
+    '#sc-line{position:absolute;left:0;right:0;top:0;height:100%;border-bottom:3px solid #6fe39a;box-shadow:0 6px 14px -2px rgba(111,227,154,.7);animation:sc-sweep 1.3s ease-in-out infinite alternate}' +
+    '@keyframes sc-sweep{from{transform:translateY(-100%)}to{transform:translateY(0)}}' +
+    '#sc-ltxt{position:relative;display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:999px;background:rgba(8,30,23,.85);border:1px solid rgba(111,227,154,.4);font-weight:700;font-size:.9rem}' +
+    '#sc-ltxt i{width:14px;height:14px;border-radius:50%;border:2.5px solid rgba(111,227,154,.3);border-top-color:#6fe39a;animation:sc-spin .7s linear infinite}' +
+    '@keyframes sc-spin{to{transform:rotate(360deg)}}' +
+    '#sc-ov.loading #sc-total{opacity:.4}';
 
   function build() {
     var st = document.createElement('style');
@@ -237,7 +245,8 @@
     ov.id = 'sc-ov'; ov.className = 'hidden';
     ov.innerHTML =
       '<div id="sc-top"><b>Samtul Counter</b><button id="sc-x" type="button">Selesai ✕</button></div>' +
-      '<div id="sc-stage"><video id="sc-video" autoplay playsinline muted></video><canvas id="sc-res"></canvas></div>' +
+      '<div id="sc-stage"><video id="sc-video" autoplay playsinline muted></video><canvas id="sc-res"></canvas>' +
+      '<div id="sc-load"><div id="sc-line"></div><div id="sc-ltxt"><i></i><span id="sc-ltxt-t">Memindai...</span></div></div></div>' +
       '<div id="sc-info"><div id="sc-total">0</div><div id="sc-cards">Arahkan kamera ke kartu lalu SCAN</div><div id="sc-badges"></div></div>' +
       '<div id="sc-status"></div>' +
       '<div id="sc-bar"><select id="sc-player" aria-label="Pemain"></select>' +
@@ -301,6 +310,9 @@
     $('sc-video').srcObject = null;
   }
 
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function loadText(t) { $('sc-ltxt-t').textContent = t; }
+
   async function scan() {
     if (busy) return;
     var ov = $('sc-ov');
@@ -314,32 +326,52 @@
     var v = $('sc-video');
     if (!v.videoWidth) { status('Kamera belum siap.'); return; }
     if (!session) { status('Model belum siap.'); return; }
-    busy = true; $('sc-scan').disabled = true; status('Memproses...');
+
+    busy = true;
+    $('sc-scan').disabled = true;
+    $('sc-scan').textContent = 'Memproses...';
+    $('sc-apply').disabled = true;
+    status('');
     try {
       var frame = captureFrame(v);
-      var dets = await detect(frame);
-      var res = analyze(frame, dets);
       var rc = $('sc-res');
       rc.width = frame.width; rc.height = frame.height;
-      rc.getContext('2d').drawImage(frame, 0, 0);
+      rc.getContext('2d').drawImage(frame, 0, 0); // bekukan gambar dulu
+      $('sc-total').textContent = '…';
+      $('sc-cards').textContent = 'Memproses...';
+      $('sc-badges').innerHTML = '';
+      ov.classList.add('res', 'loading');
+
+      loadText('Mendeteksi kartu...');
+      await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
+      var out = await Promise.all([detect(frame), sleep(600)]); // minimal 0,6 detik
+      loadText('Menghitung skor...');
+      var res = analyze(frame, out[0]);
+      await sleep(150);
+
+      rc.getContext('2d').drawImage(frame, 0, 0); // gambar dengan kotak deteksi
       last = res;
       $('sc-total').textContent = res.total;
       $('sc-cards').textContent = res.names.length ? res.names.length + ' kartu: ' + res.names.join(' | ') : 'Tidak ada kartu terdeteksi';
-      var bd = $('sc-badges'); bd.innerHTML = '';
+      var bd = $('sc-badges');
       res.flags.forEach(function (ok, i) {
         var s = document.createElement('span');
         s.className = 'sc-b ' + (ok ? 'ok' : 'no');
         s.textContent = (ok ? 'SEQ ' : 'BASE ') + (i + 1);
         bd.appendChild(s);
       });
-      ov.classList.add('res');
+      ov.classList.remove('loading');
       $('sc-scan').textContent = '🔍 Scan Lagi';
       $('sc-apply').disabled = false;
-      status('');
     } catch (e) {
+      ov.classList.remove('res', 'loading');
+      $('sc-scan').textContent = '🔍 SCAN';
+      $('sc-total').textContent = '0';
+      $('sc-cards').textContent = 'Arahkan kamera ke kartu lalu SCAN';
       status('Gagal: ' + (e && e.message ? e.message : e));
     }
-    busy = false; $('sc-scan').disabled = false;
+    busy = false;
+    $('sc-scan').disabled = false;
   }
 
   function apply() {
