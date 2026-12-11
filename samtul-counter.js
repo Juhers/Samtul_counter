@@ -85,17 +85,25 @@
     });
   }
 
-  async function ensureModel() {
-    if (session) return;
-    if (!window.ort) await loadScript(ORT_BASE + 'ort.min.js');
-    ort = window.ort;
-    ort.env.wasm.wasmPaths = new URL(ORT_BASE, document.baseURI).href;
-    ort.env.wasm.numThreads = 1; // GitHub Pages tanpa COOP/COEP
-    try {
-      var r = await fetch(CLASSES_URL);
-      if (r.ok) { var j = await r.json(); if (Array.isArray(j) && j.length) CLASSES = j; }
-    } catch (e) {}
-    session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
+  var modelPromise = null;
+  function ensureModel() {
+    if (modelPromise) return modelPromise;
+    modelPromise = (async function () {
+      if (!window.ort) await loadScript(ORT_BASE + 'ort.min.js');
+      ort = window.ort;
+      ort.env.wasm.wasmPaths = new URL(ORT_BASE, document.baseURI).href;
+      ort.env.wasm.numThreads = 1;
+      try {
+        var r = await fetch(CLASSES_URL);
+        if (r.ok) { var j = await r.json(); if (Array.isArray(j) && j.length) CLASSES = j; }
+      } catch (e) {}
+      session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: ['wasm'] });
+      // pemanasan
+      var feeds = {};
+      feeds[session.inputNames[0]] = new ort.Tensor('float32', new Float32Array(3 * IMGSZ * IMGSZ), [1, 3, IMGSZ, IMGSZ]);
+      await session.run(feeds);
+    })().catch(function (e) { modelPromise = null; session = null; throw e; });
+    return modelPromise;
   }
 
   function iou(a, b) {
@@ -357,7 +365,7 @@
     if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 });
     else setTimeout(go, 1500);
   });
-  
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
