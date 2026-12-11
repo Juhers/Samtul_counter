@@ -352,6 +352,12 @@
     last = null;
   }
 
+  window.addEventListener('load', function () {
+    var go = function () { ensureModel().catch(function () {}); };
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 4000 });
+    else setTimeout(go, 1500);
+  });
+  
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
