@@ -7,7 +7,7 @@
   var MODEL_URL = './best.onnx';
   var CLASSES_URL = './classes.json';   // opsional: ["10C","10D",...] sesuai urutan model.names
   var IMGSZ = 640, CONF = 0.7, IOU = 0.7;
-  var ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  var ORT_BASE = './ort/';
 
   /* Urutan alfabet dataset playing cards standar (52 kelas).
      WAJIB dicek: python -c "from ultralytics import YOLO; print(list(YOLO('best.pt').names.values()))" */
