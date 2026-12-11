@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b261e">
-<title>Samtul Counter — Penghitung Poin Kartu</title>
-<meta name="description" content="Samtul Counter: Aplikasi penghitung skor permainan kartu 5 sampai 7 pemain dengan perhitungan poin otomatis dan tampilan meja hijau klasik.">
+<title>Samtul Scorer — Penghitung Poin Kartu</title>
+<meta name="description" content="Samtul Scorer: Aplikasi penghitung skor permainan kartu 5 sampai 7 pemain dengan perhitungan poin otomatis dan tampilan meja hijau klasik.">
 
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
@@ -877,7 +877,7 @@
       <span class="suit-red">♦</span>
       <span>♣</span>
     </div>
-    <h1>Samtul Counter</h1>
+    <h1>Samtul Scorer</h1>
   </header>
 
   <!-- SETUP VIEW -->
@@ -1219,7 +1219,7 @@
       h += '<div class="' + rowClass + '" id="prow-' + i + '">' +
            '<div class="ptop">' +
              '<span class="pname">' + esc(name) + '</span>' +
-             '<button type="button" class="btn-tangan" data-hand="' + i + '" title="Game tangan: 7 poin untuk pemain ini, 0 untuk lainnya">Game Tangan</button>' +
+             '<button type="button" class="btn-tangan" data-hand="' + i + '" title="Game tangan: ' + poinTangan() + ' poin untuk pemain ini">Game Tangan</button>' +
            '</div>' +
            '<div class="pf">' +
              '<div>' +
@@ -1272,12 +1272,25 @@
     syncPlayerRowUI(i);
   }
 
-  /* Auto-calculation: triggers only when every player has either a valid manual Poin or Kartu terakhir */
-  /* Game "Tangan" (satu pemain 7, sisanya 0) boleh punya nilai kembar */
+/* Auto-calculation: triggers only when every player has either a valid manual Poin or Kartu terakhir */
+
+  /* Poin tertinggi mengikuti jumlah player yang main:
+     6 player -> juara 1 = 6, tangan = 7
+     5 player -> juara 1 = 5, tangan = 6 */
+  function jumlahMain() { return state.players.length; }
+  function poinTangan() { return jumlahMain() + 1; }
+
+  /* Index pemain yang game "Tangan" (tepat satu orang), atau -1 */
+  function pemegangTangan(manual) {
+    var t = poinTangan();
+    var i = manual.indexOf(t);
+    return i !== -1 && manual.lastIndexOf(t) === i ? i : -1;
+  }
+
+  /* Satu pemegang tangan, sisanya 0 atau minus */
   function isTangan(row) {
-    var tujuh = 0, nol = 0;
-    row.forEach(function (v) { if (v === 7) tujuh++; else if (v === 0) nol++; });
-    return tujuh === 1 && nol === row.length - 1;
+    var t = pemegangTangan(row);
+    return t >= 0 && row.every(function (v, i) { return i === t || v <= 0; });
   }
 
   /* Index pemain lain yang sudah memakai nilai v, atau -1 */
@@ -1312,12 +1325,31 @@
   function recalc() {
     var manual = poinManual();
     var aktif = document.activeElement;
+
+    /* Game Tangan: yang minus tetap minus, pemain lain 0 */
+    if (pemegangTangan(manual) >= 0) {
+      var t = pemegangTangan(manual);
+      state.players.forEach(function (_, i) {
+        pesan(i, '');
+        if (i === t || manual[i] < 0) return;
+        /* jangan timpa kolom yang sedang diketik (mis. baru mengetik "-") */
+        if (aktif && aktif.dataset.in === String(i)) return;
+        setPoin(i, 0, true);
+      });
+      updateStatusBadge();
+      return;
+    }
+
     var cardIdx = [];
     var ready = true;
 
     state.players.forEach(function (_, i) {
-      var j = manual[i] === undefined ? -1 : pemakai(manual, i, manual[i]);
-      var tampil = j >= 0 && aktif && aktif.dataset.in === String(i) && !isTangan(manual);
+      /* bersihkan hasil otomatis lama (termasuk 0 sisa game Tangan) */
+      if (isAuto[i]) setPoin(i, undefined, false);
+
+      /* poin minus boleh kembar */
+      var j = manual[i] === undefined || manual[i] < 0 ? -1 : pemakai(manual, i, manual[i]);
+      var tampil = j >= 0 && aktif && aktif.dataset.in === String(i);
       pesan(i, tampil ? manual[i] + ' poin sudah diambil ' + state.players[j] : '');
 
       if (cards[i] !== undefined && !isNaN(cards[i])) cardIdx.push(i);
@@ -1325,14 +1357,13 @@
     });
 
     if (!ready) {
-      cardIdx.forEach(function (i) { setPoin(i, undefined, false); });
       updateStatusBadge();
       return;
     }
 
-    /* Kartu paling sedikit dapat 6 (atau tertinggi yang belum diambil), lalu turun */
+    /* Kartu paling sedikit dapat poin juara 1 (atau tertinggi yang belum diambil), lalu turun */
     cardIdx.sort(function (a, b) { return (cards[a] - cards[b]) || (a - b); });
-    var poin = 6;
+    var poin = jumlahMain();
     cardIdx.forEach(function (i) {
       while (manual.indexOf(poin) !== -1) poin--;
       setPoin(i, poin, true);
@@ -1347,13 +1378,13 @@
     if (e.target.dataset.in === undefined) return;
     var i = +e.target.dataset.in;
     var manual = poinManual();
-    if (manual[i] === undefined || isTangan(manual)) return;
     var v = manual[i];
-    var j = pemakai(manual, i, v);
-    if (j < 0) return;
-    setPoin(i, undefined, false);
+    var j = -1;
+    if (pemegangTangan(manual) < 0 && v >= 0) j = pemakai(manual, i, v);
+
+    if (j >= 0) setPoin(i, undefined, false);
     recalc();
-    pesan(i, v + ' poin sudah diambil ' + state.players[j] + '. Pilih angka lain.');
+    if (j >= 0) pesan(i, v + ' poin sudah diambil ' + state.players[j] + '. Pilih angka lain.');
   });
 
   /* ---------- EVENTS ---------- */
@@ -1388,8 +1419,13 @@
     if (!t) return;
     var w = +t.dataset.hand;
     state.players.forEach(function (_, i) {
-      inputs[i] = i === w ? 7 : 0;
-      isAuto[i] = false;
+      if (i === w) {
+        inputs[i] = poinTangan();
+        isAuto[i] = false;
+      } else if (!(inputs[i] < 0)) { // yang minus tetap minus
+        inputs[i] = 0;
+        isAuto[i] = true;
+      }
     });
     cards = [];
     renderInputs();
@@ -1410,7 +1446,7 @@
         var row = state.games[g], baru = Math.round(+v), lama = row[p];
         if (baru === lama) return;
         var j = pemakai(row, p, baru);
-        if (j < 0 || (baru === 0 && isTangan(row))) {
+        if (baru < 0 || j < 0 || (baru === 0 && isTangan(row))) {
           row[p] = baru;
           persist();
           render();
@@ -1441,7 +1477,7 @@
     }
     if (!isTangan(row)) {
       for (var a = 0; a < row.length; a++) {
-        var b = pemakai(row, a, row[a]);
+        var b = row[a] < 0 ? -1 : pemakai(row, a, row[a]);
         if (b >= 0) {
           dialog({ msg: state.players[a] + ' dan ' + state.players[b] + ' sama-sama ' + row[a] + ' poin. Ubah salah satu.', cancel: false });
           return;
@@ -1543,7 +1579,7 @@
     document.querySelector('link[rel="icon"]').href = ukur(192);
 
     var manifest = {
-      name: 'Samtul Counter',
+      name: 'Samtul Scorer',
       short_name: 'Samtul',
       start_url: location.href.split('#')[0],
       display: 'standalone',
