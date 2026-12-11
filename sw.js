@@ -1,5 +1,7 @@
-var CACHE = 'samtul-v1'; // naikkan ke v2, v3, ... kalau best.onnx atau ort/ diganti
-var FILES = [
+var CACHE = 'samtul-v3'; // naikkan lagi kalau best.onnx atau ort/ diganti
+
+var SHELL = ['./', './index.html', './samtul-counter.js', './icon.png'];
+var HEAVY = [
   './best.onnx',
   './classes.json',
   './ort/ort.min.js',
@@ -10,8 +12,9 @@ var FILES = [
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      // classes.json opsional, jangan sampai gagal install kalau tidak ada
-      return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () {}); }));
+      return Promise.all(SHELL.concat(HEAVY).map(function (f) {
+        return c.add(f).catch(function () {}); // classes.json opsional
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -26,10 +29,34 @@ self.addEventListener('activate', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
-  var url = new URL(e.request.url);
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (!/best\.onnx|classes\.json|\/ort\//.test(url.pathname)) return;
+
+  // File berat: cache dulu, jaringan hanya kalau belum ada
+  if (/best\.onnx|classes\.json|\/ort\//.test(url.pathname)) {
+    e.respondWith(
+      caches.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) {
+          if (res.ok) { var c = res.clone(); caches.open(CACHE).then(function (cc) { cc.put(req, c); }); }
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  // Halaman dan skrip: tampilkan dari cache, perbarui diam-diam di latar belakang
   e.respondWith(
-    caches.match(e.request).then(function (hit) { return hit || fetch(e.request); })
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        if (res.ok) { var c = res.clone(); caches.open(CACHE).then(function (cc) { cc.put(req, c); }); }
+        return res;
+      }).catch(function () {
+        return hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined);
+      });
+      return hit || net;
+    })
   );
 });
