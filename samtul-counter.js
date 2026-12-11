@@ -89,7 +89,7 @@
     if (session) return;
     if (!window.ort) await loadScript(ORT_BASE + 'ort.min.js');
     ort = window.ort;
-    ort.env.wasm.wasmPaths = ORT_BASE;
+    ort.env.wasm.wasmPaths = new URL(ORT_BASE, document.baseURI).href;
     ort.env.wasm.numThreads = 1; // GitHub Pages tanpa COOP/COEP
     try {
       var r = await fetch(CLASSES_URL);
