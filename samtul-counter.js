@@ -1,4 +1,4 @@
-/* Samtul Counter — deteksi kartu (YOLO ONNX) untuk Samtul Scorer.
+/* Scan Kartu — deteksi kartu (YOLO ONNX) untuk Samtul Scorer.
    Pasang di index.html:  <script src="samtul-counter.js"></script>  (sebelum </body>)
    File yang dibutuhkan di folder yang sama: best.onnx  (opsional: classes.json) */
 (function () {
@@ -244,7 +244,7 @@
     var ov = document.createElement('div');
     ov.id = 'sc-ov'; ov.className = 'hidden';
     ov.innerHTML =
-      '<div id="sc-top"><b>Samtul Counter</b><button id="sc-x" type="button">Selesai ✕</button></div>' +
+      '<div id="sc-top"><b>Scan Kartu</b><button id="sc-x" type="button">Selesai ✕</button></div>' +
       '<div id="sc-stage"><video id="sc-video" autoplay playsinline muted></video><canvas id="sc-res"></canvas>' +
       '<div id="sc-load"><div id="sc-line"></div><div id="sc-ltxt"><i></i><span id="sc-ltxt-t">Memindai...</span></div></div></div>' +
       '<div id="sc-info"><div id="sc-total">0</div><div id="sc-cards">Arahkan kamera ke kartu lalu SCAN</div><div id="sc-badges"></div></div>' +
@@ -256,7 +256,7 @@
 
     var head = document.querySelector('#inputPanel .sheet-head');
     var btn = document.createElement('button');
-    btn.id = 'sc-open'; btn.type = 'button'; btn.textContent = '📷 Samtul Counter';
+    btn.id = 'sc-open'; btn.type = 'button'; btn.textContent = '🔍 Scan Kartu';
     head.insertBefore(btn, $('statusBadge'));
 
     btn.addEventListener('click', openOv);
